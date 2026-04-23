@@ -229,6 +229,28 @@
       .print-area,.print-area *{visibility:visible}
       .print-area{position:absolute;left:0;top:0;width:100%;background:#fff}
     }
+  
+    .kitchen-modal{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:24px;z-index:1200}
+    .kitchen-modal.show{display:flex}
+    .kitchen-modal-card{width:min(100%,980px);max-height:92vh;overflow:auto;background:#fff;border-radius:28px;box-shadow:0 25px 80px rgba(0,0,0,.35);padding:22px;position:relative}
+    .kitchen-close{position:absolute;top:16px;right:16px;width:48px;height:48px;border:none;border-radius:999px;background:#ef4444;color:#fff;font-size:28px;font-weight:900;cursor:pointer}
+    .kitchen-screen-head{padding-right:62px;margin-bottom:14px}
+    .kitchen-screen-title{font-size:34px;font-weight:900;margin:0}
+    .kitchen-screen-sub{margin:6px 0 0;color:var(--muted);font-size:16px}
+    .kitchen-big-items{display:grid;gap:12px;margin-top:18px}
+    .kitchen-big-item{border:2px solid #dbeafe;background:#f8fbff;border-radius:22px;padding:18px}
+    .kitchen-big-item strong{font-size:28px;display:block}
+    .kitchen-big-item span{font-size:18px;color:#334155}
+    .kitchen-note-box{margin-top:14px;border:2px dashed #cbd5e1;border-radius:20px;padding:16px;background:#f8fafc;font-size:20px}
+    .kitchen-screen-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    @media (max-width:860px){
+      .kitchen-modal{padding:12px}
+      .kitchen-modal-card{padding:18px;border-radius:22px}
+      .kitchen-screen-title{font-size:28px}
+      .kitchen-big-item strong{font-size:22px}
+      .kitchen-big-item span,.kitchen-note-box{font-size:17px}
+    }
+
   </style>
 <script type="text/javascript" nonce="89eae62d2d624c53a1295569d13" src="//local.adguard.org?ts=1776898678596&amp;type=content-script&amp;dmn=chatgpt.com&amp;app=chrome.exe&amp;css=1&amp;js=1&amp;gcss=1&amp;rel=1&amp;rji=1&amp;sbe=0"></script>
 <script type="text/javascript" nonce="89eae62d2d624c53a1295569d13" src="//local.adguard.org?ts=1776898678596&amp;name=AdGuard%20Popup%20Blocker&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
@@ -315,6 +337,13 @@
     <div id="mobileNav" class="mobile-nav"></div>
   </div>
 
+  <div id="kitchenModal" class="kitchen-modal" aria-hidden="true">
+    <div class="kitchen-modal-card">
+      <button class="kitchen-close" onclick="closeKitchenScreen()">×</button>
+      <div id="kitchenModalContent"></div>
+    </div>
+  </div>
+
   <div id="toastWrap" class="toast-wrap"></div>
 
   <script>
@@ -354,9 +383,10 @@
         kitchen:["dashboard","kitchen","history"]
       },
       orders:[],
-      notifications:[],
+      alerts:[],
       sequence:1,
       ui:{
+        kitchenModalOrderId:null,
         selectedTableId:1,
         ordersTab:"create",
         historyFilter:"all",
@@ -370,7 +400,7 @@
     let state = loadState();
     let currentUser = null;
     let currentView = "dashboard";
-    const seenNotifications = new Set();
+    const sessionSeenAlerts = new Set();
 
     function mergeDefaults(base, saved){
       const out = clone(base);
@@ -382,7 +412,7 @@
       out.payments = Array.isArray(saved.payments) ? saved.payments : out.payments;
       out.permissions = {...out.permissions, ...(saved.permissions || {})};
       out.orders = Array.isArray(saved.orders) ? saved.orders : out.orders;
-      out.notifications = Array.isArray(saved.notifications) ? saved.notifications : out.notifications;
+      out.alerts = Array.isArray(saved.alerts) ? saved.alerts : out.alerts;
       out.sequence = Number(saved.sequence || out.sequence);
       out.ui = {...out.ui, ...(saved.ui || {})};
       return out;
@@ -401,47 +431,110 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if(!silent) toast("Datos guardados correctamente");
       renderAll();
-    }
-
-    function pushNotification({type="info", targetRole=null, targetUserId=null, title="", message=""}){
-      const notification = {
-        id: Date.now() + Math.floor(Math.random()*1000),
-        createdAt: nowISO(),
-        type,
-        targetRole,
-        targetUserId,
-        title,
-        message
-      };
-      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
-      state.notifications.push(notification);
-      if(state.notifications.length > 80) state.notifications = state.notifications.slice(-80);
-    }
-
-    function notificationMatchesUser(n){
-      if(!currentUser) return false;
-      if(n.targetUserId && Number(n.targetUserId) !== Number(currentUser.id)) return false;
-      if(n.targetRole && n.targetRole !== currentUser.role) return false;
-      return true;
-    }
-
-    function showPendingNotifications(){
-      if(!currentUser || !Array.isArray(state.notifications)) return;
-      state.notifications.forEach(n => {
-        if(seenNotifications.has(n.id)) return;
-        if(!notificationMatchesUser(n)) return;
-        seenNotifications.add(n.id);
-        toast(`${n.title ? n.title + ": " : ""}${n.message}`);
-      });
+      handleIncomingAlerts();
     }
 
     window.addEventListener("storage", (e)=>{
       if(e.key === STORAGE_KEY){
         state = loadState();
         renderAll();
-        showPendingNotifications();
+        handleIncomingAlerts();
       }
     });
+
+    function createAlert(type, payload={}){
+      state.alerts.push({
+        id: Date.now() + Math.floor(Math.random()*100000),
+        type,
+        createdAt: nowISO(),
+        ...payload
+      });
+    }
+
+    function isAlertForCurrentUser(alert){
+      if(!currentUser || !alert) return false;
+      if(alert.targetRole && alert.targetRole === currentUser.role) return true;
+      if(alert.targetUserId && alert.targetUserId === currentUser.id) return true;
+      return false;
+    }
+
+    function handleIncomingAlerts(){
+      if(!currentUser) return;
+      const pending = (state.alerts || []).filter(a => isAlertForCurrentUser(a) && !sessionSeenAlerts.has(a.id));
+      pending.forEach(alert => {
+        sessionSeenAlerts.add(alert.id);
+        if(alert.message) toast(alert.message);
+        if(currentUser.role === "kitchen" && alert.type === "kitchen_new_order" && alert.orderId){
+          const order = state.orders.find(o => o.id === alert.orderId);
+          if(order && order.status !== "paid"){
+            openKitchenScreen(order.id, true);
+          }
+        }
+      });
+    }
+
+    function openKitchenScreen(orderId, autoPrint=false){
+      const order = state.orders.find(o => o.id === orderId);
+      if(!order) return;
+      state.ui.kitchenModalOrderId = orderId;
+      const modal = document.getElementById("kitchenModal");
+      const content = document.getElementById("kitchenModalContent");
+      content.innerHTML = `
+        <div class="kitchen-screen-head">
+          <h3 class="kitchen-screen-title">Preparación · Pedido #${order.id} · ${escapeHtml(order.tableName)}</h3>
+          <p class="kitchen-screen-sub">Mesero: ${escapeHtml(order.waiterName)} · Estado: ${kitchenText(order.kitchenStatus)} · ${escapeHtml(order.createdReadable || "")}</p>
+        </div>
+        <div class="kitchen-big-items">
+          ${order.items.map(i => `
+            <div class="kitchen-big-item">
+              <strong>${i.qty} × ${escapeHtml(i.name)}</strong>
+              <span>${money(i.price)} c/u</span>
+            </div>
+          `).join("") || `<div class="small">Sin productos.</div>`}
+        </div>
+        <div class="kitchen-note-box"><strong>Nota:</strong> ${order.note ? escapeHtml(order.note) : 'Sin nota para cocina'}</div>
+        <div class="kitchen-screen-actions">
+          <button class="btn btn-secondary" onclick="printKitchenTicket(${order.id})">Imprimir pedido</button>
+          ${order.kitchenStatus !== 'ready' ? `<button class="btn btn-success" onclick="finishKitchen(${order.id})">Marcar listo</button>` : ``}
+          <button class="btn btn-danger" onclick="closeKitchenScreen()">X Cerrar</button>
+        </div>
+      `;
+      modal.classList.add("show");
+      modal.setAttribute("aria-hidden", "false");
+      if(autoPrint) setTimeout(() => printKitchenTicket(order.id, true), 250);
+      try { modal.focus(); } catch(e) {}
+    }
+
+    function closeKitchenScreen(){
+      const modal = document.getElementById("kitchenModal");
+      if(!modal) return;
+      modal.classList.remove("show");
+      modal.setAttribute("aria-hidden", "true");
+      state.ui.kitchenModalOrderId = null;
+    }
+
+    function printKitchenTicket(orderId, silent=false){
+      const o = state.orders.find(x => x.id === orderId);
+      if(!o) return;
+      const w = window.open("", "_blank", "width=420,height=760");
+      if(!w){
+        if(!silent) toast("El navegador bloqueó la impresión automática. Usa el botón Imprimir pedido.");
+        return;
+      }
+      w.document.write(`<!DOCTYPE html><html><head><title>Pedido cocina #${o.id}</title><meta charset="utf-8"><style>
+        body{font-family:Arial,sans-serif;padding:18px;color:#000}h1{font-size:24px;margin:0 0 10px}h2{font-size:18px;margin:12px 0 8px}
+        .line{border-top:1px dashed #000;margin:10px 0}.item{padding:8px 0;border-bottom:1px solid #ddd}.qty{font-size:22px;font-weight:800}
+        .name{font-size:20px;font-weight:700}.note{margin-top:14px;padding:10px;border:1px dashed #000}.meta{font-size:14px;line-height:1.5}
+      </style></head><body>
+        <h1>${escapeHtml(state.business.name)}</h1>
+        <div class="meta"><strong>Pedido cocina #${o.id}</strong><br><strong>Mesa:</strong> ${escapeHtml(o.tableName)}<br><strong>Mesero:</strong> ${escapeHtml(o.waiterName)}<br><strong>Fecha:</strong> ${escapeHtml(o.createdReadable || "")}</div>
+        <div class="line"></div>
+        ${o.items.map(i => `<div class="item"><div class="qty">${i.qty} ×</div><div class="name">${escapeHtml(i.name)}</div></div>`).join("")}
+        <div class="note"><strong>Nota:</strong> ${o.note ? escapeHtml(o.note) : 'Sin nota para cocina'}</div>
+        <script>window.onload=function(){window.focus();window.print();setTimeout(function(){window.close();},700);};<\/script>
+      </body></html>`);
+      w.document.close();
+    }
 
     function login(){
       const user = state.users.find(u =>
@@ -455,12 +548,13 @@
       document.getElementById("appView").classList.remove("hidden");
       renderShell();
       goTo("dashboard");
-      showPendingNotifications();
+      handleIncomingAlerts();
       toast(`Bienvenido, ${currentUser.name}`);
     }
 
     function logout(){
       currentUser = null;
+      closeKitchenScreen();
       document.getElementById("appView").classList.add("hidden");
       document.getElementById("loginView").classList.remove("hidden");
       toggleSidebar(false);
@@ -771,14 +865,12 @@
       if(!order || order.items.length===0) return toast("El pedido no tiene productos");
       if(order.kitchenStatus === "ready") return toast("Este pedido ya está listo");
       order.kitchenStatus = "new";
-      pushNotification({
-        type:"kitchen_new_order",
-        targetRole:"kitchen",
-        title:"Nuevo pedido",
-        message:`Pedido #${order.id} de ${order.tableName} enviado por ${order.waiterName}`
+      createAlert("kitchen_new_order", {
+        orderId: order.id,
+        targetRole: "kitchen",
+        message: `Nuevo pedido #${order.id} de ${order.tableName}`
       });
       saveData(true);
-      showPendingNotifications();
       renderAll();
       toast(`Pedido #${order.id} enviado a cocina`);
     }
@@ -991,15 +1083,13 @@
       if(!o) return;
       o.kitchenStatus = newState;
       if(newState === "ready"){
-        pushNotification({
-          type:"waiter_order_ready",
-          targetUserId:o.waiterId,
-          title:"Pedido listo",
-          message:`El pedido #${o.id} de ${o.tableName} está listo para entregar`
+        createAlert("waiter_ready_order", {
+          orderId: o.id,
+          targetUserId: o.waiterId,
+          message: `Pedido #${o.id} listo para ${o.tableName}`
         });
       }
       saveData(true);
-      showPendingNotifications();
       renderAll();
       toast(`Pedido #${o.id} actualizado a ${kitchenText(newState)}`);
     }
@@ -1007,14 +1097,12 @@
     function notifyReady(orderId){
       const o = state.orders.find(x=>x.id===orderId);
       if(!o) return;
-      pushNotification({
-        type:"waiter_order_ready",
-        targetUserId:o.waiterId,
-        title:"Pedido listo",
-        message:`El pedido #${o.id} de ${o.tableName} está listo para entregar`
+      createAlert("waiter_ready_order", {
+        orderId: o.id,
+        targetUserId: o.waiterId,
+        message: `Pedido #${o.id} listo para ${o.tableName}`
       });
       saveData(true);
-      showPendingNotifications();
       toast(`Aviso enviado a ${o.waiterName}`);
     }
 
@@ -1050,6 +1138,7 @@
                     <div class="small">${o.items.map(i=>`${i.qty}x ${escapeHtml(i.name)}`).join(" · ")}</div>
                     <div class="small" style="margin-top:8px">${o.note ? 'Nota: ' + escapeHtml(o.note) : 'Sin nota para cocina'}</div>
                     <div class="toolbar" style="margin-top:12px">
+                      <button class="btn btn-secondary" onclick="openKitchenScreen(${o.id})">Ver grande</button>
                       <button class="btn btn-primary" onclick="notifyReady(${o.id})">Avisar mesero</button>
                     </div>
                   </div>
@@ -1061,8 +1150,14 @@
       `;
     }
 
-    function takeKitchen(orderId){ moveKitchen(orderId, "preparing"); }
-    function finishKitchen(orderId){ moveKitchen(orderId, "ready"); }
+    function takeKitchen(orderId){
+      moveKitchen(orderId, "preparing");
+      openKitchenScreen(orderId, true);
+    }
+    function finishKitchen(orderId){
+      moveKitchen(orderId, "ready");
+      openKitchenScreen(orderId, false);
+    }
 
     function setHistoryFilter(v){
       state.ui.historyFilter = v;
@@ -1401,48 +1496,39 @@
     function printInvoice(orderId){
       const o = state.orders.find(x=>x.id===orderId);
       if(!o) return;
-      const area = document.createElement("div");
-      area.className = "print-area";
-      area.innerHTML = `
-        <div style="padding:24px;font-family:Arial,sans-serif;color:#000;background:#fff">
-          <h2 style="margin:0 0 8px">${escapeHtml(state.business.name)}</h2>
-          <div>${escapeHtml(state.business.slogan)}</div>
-          <hr>
-          <div><strong>Factura:</strong> ${escapeHtml(o.invoiceNo || ('Pedido #' + o.id))}</div>
-          <div><strong>Fecha:</strong> ${escapeHtml(o.paidReadable || o.createdReadable)}</div>
-          <div><strong>Mesa:</strong> ${escapeHtml(o.tableName)}</div>
-          <div><strong>Mesero:</strong> ${escapeHtml(o.waiterName)}</div>
-          <hr>
-          <table style="width:100%;border-collapse:collapse">
-            <thead>
-              <tr>
-                <th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">Producto</th>
-                <th style="text-align:right;padding:6px;border-bottom:1px solid #ddd">Cant.</th>
-                <th style="text-align:right;padding:6px;border-bottom:1px solid #ddd">Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${o.items.map(i=>`
-                <tr>
-                  <td style="padding:6px;border-bottom:1px solid #eee">${escapeHtml(i.name)}</td>
-                  <td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${i.qty}</td>
-                  <td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${money(i.price * i.qty)}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-          <hr>
-          <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>${money(o.subtotal)}</strong></div>
-          <div style="display:flex;justify-content:space-between"><span>Impuesto</span><strong>${money(o.tax)}</strong></div>
-          <div style="display:flex;justify-content:space-between"><span>Servicio</span><strong>${money(o.service)}</strong></div>
-          <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:20px"><strong>Total</strong><strong>${money(o.total)}</strong></div>
-          <div style="margin-top:10px"><strong>Pago:</strong> ${escapeHtml(o.paymentMethod)}</div>
-          <div style="margin-top:16px;text-align:center">Gracias por su compra</div>
+      const w = window.open("", "_blank", "width=420,height=760");
+      if(!w) return toast("El navegador bloqueó la impresión. Permite ventanas emergentes para imprimir el ticket.");
+      w.document.write(`<!DOCTYPE html><html><head><title>Ticket ${escapeHtml(o.invoiceNo || ('Pedido #' + o.id))}</title><meta charset="utf-8"><style>
+        body{font-family:Arial,sans-serif;padding:18px;color:#000;background:#fff}h2{margin:0 0 8px}.line{border-top:1px dashed #000;margin:10px 0}
+        table{width:100%;border-collapse:collapse}th,td{padding:6px 0;font-size:14px}th{text-align:left;border-bottom:1px solid #ddd}td:last-child,th:last-child{text-align:right}
+        .totals div{display:flex;justify-content:space-between;padding:3px 0}.grand{font-size:20px;font-weight:800;margin-top:8px}
+      </style></head><body>
+        <h2>${escapeHtml(state.business.name)}</h2>
+        <div>${escapeHtml(state.business.slogan)}</div>
+        <div class="line"></div>
+        <div><strong>Factura:</strong> ${escapeHtml(o.invoiceNo || ('Pedido #' + o.id))}</div>
+        <div><strong>Fecha:</strong> ${escapeHtml(o.paidReadable || o.createdReadable)}</div>
+        <div><strong>Mesa:</strong> ${escapeHtml(o.tableName)}</div>
+        <div><strong>Mesero:</strong> ${escapeHtml(o.waiterName)}</div>
+        <div class="line"></div>
+        <table>
+          <thead><tr><th>Producto</th><th>Cant.</th><th>Valor</th></tr></thead>
+          <tbody>
+            ${o.items.map(i=>`<tr><td>${escapeHtml(i.name)}</td><td style="text-align:center">${i.qty}</td><td>${money(i.price * i.qty)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="line"></div>
+        <div class="totals">
+          <div><span>Subtotal</span><strong>${money(o.subtotal)}</strong></div>
+          <div><span>Impuesto</span><strong>${money(o.tax)}</strong></div>
+          <div><span>Servicio</span><strong>${money(o.service)}</strong></div>
+          <div class="grand"><span>Total</span><span>${money(o.total)}</span></div>
         </div>
-      `;
-      document.body.appendChild(area);
-      window.print();
-      area.remove();
+        <div style="margin-top:10px"><strong>Pago:</strong> ${escapeHtml(o.paymentMethod)}</div>
+        <div style="margin-top:16px;text-align:center">Gracias por su compra</div>
+        <script>window.onload=function(){window.focus();window.print();setTimeout(function(){window.close();},700);};<\/script>
+      </body></html>`);
+      w.document.close();
     }
 
     function syncNotice(){
@@ -1475,6 +1561,14 @@
         .replaceAll('"',"&quot;");
     }
     function escapeAttr(s){ return escapeHtml(s); }
+
+    document.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape") closeKitchenScreen();
+    });
+
+    document.getElementById("kitchenModal")?.addEventListener("click", (e)=>{
+      if(e.target && e.target.id === "kitchenModal") closeKitchenScreen();
+    });
 
     window.addEventListener("load", ()=>{
       document.getElementById("loginUser").value = "admin";
