@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Restaurant POS Pro Plus</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --bg2:#0f172a;
+      --panel:#111827;
+      --panel2:#1f2937;
+      --card:#ffffff;
+      --soft:#f8fafc;
+      --line:#e5e7eb;
+      --text:#0f172a;
+      --muted:#64748b;
+      --primary:#2563eb;
+      --primary2:#1d4ed8;
+      --success:#16a34a;
+      --warning:#ea580c;
+      --danger:#dc2626;
+      --purple:#7c3aed;
+      --amber:#d97706;
+      --shadow:0 10px 30px rgba(2,8,23,.10);
+      --radius:22px;
+      --radius-sm:16px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#f8fafc,#eef2f7);color:var(--text)}
+    body{min-height:100vh}
+    button,input,select,textarea{font:inherit}
+    .hidden{display:none!important}
+    .app{display:grid;grid-template-columns:290px 1fr;min-height:100vh}
+    .sidebar{
+      background:linear-gradient(180deg,#0b1220 0%, #111827 100%);
+      color:#fff;padding:18px 16px;position:sticky;top:0;height:100vh;overflow:auto;z-index:50
+    }
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .logo{
+      width:50px;height:50px;border-radius:18px;
+      background:linear-gradient(135deg,var(--primary),var(--purple));
+      display:grid;place-items:center;font-weight:900;font-size:18px;
+      box-shadow:0 15px 35px rgba(37,99,235,.25);
+    }
+    .brand h1{margin:0;font-size:18px}
+    .brand p{margin:3px 0 0;font-size:12px;color:#cbd5e1}
+    .user{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:18px;padding:14px;margin-bottom:16px
+    }
+    .user strong{display:block;font-size:15px}
+    .user span{font-size:12px;color:#cbd5e1}
+    .nav{display:grid;gap:8px}
+    .nav button{
+      border:none;border-radius:16px;padding:13px 14px;background:transparent;color:#e5e7eb;
+      text-align:left;cursor:pointer;font-weight:700
+    }
+    .nav button:hover,.nav button.active{background:rgba(255,255,255,.12)}
+    .side-actions{display:grid;gap:10px;margin-top:18px}
+    .side-actions button{
+      border:none;border-radius:14px;padding:12px 14px;font-weight:800;cursor:pointer
+    }
+    .white-btn{background:#fff;color:#0f172a}
+    .danger-btn{background:#ef4444;color:#fff}
+
+    .mobile-top{
+      display:none;position:sticky;top:0;z-index:60;background:#0f172a;color:#fff;
+      padding:12px 14px;align-items:center;justify-content:space-between
+    }
+    .mobile-top button{
+      border:none;background:#fff;color:#0f172a;border-radius:12px;padding:10px 12px;font-weight:800
+    }
+
+    .main{padding:20px;display:grid;gap:16px}
+    .hero{
+      background:linear-gradient(135deg,#ffffff, #f8fbff);
+      border:1px solid #dbeafe;border-radius:26px;padding:18px 20px;box-shadow:var(--shadow)
+    }
+    .hero-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .hero h2{margin:0;font-size:30px}
+    .hero p{margin:8px 0 0;color:var(--muted)}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{
+      border:none;border-radius:14px;padding:12px 16px;font-weight:800;cursor:pointer;box-shadow:var(--shadow)
+    }
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-primary:hover{background:var(--primary2)}
+    .btn-secondary{background:#fff;color:#0f172a;border:1px solid var(--line)}
+    .btn-success{background:var(--success);color:#fff}
+    .btn-warning{background:var(--warning);color:#fff}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-purple{background:var(--purple);color:#fff}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+
+    .grid{display:grid;gap:16px}
+    .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card{
+      background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:var(--shadow);padding:18px
+    }
+    .metric{position:relative;overflow:hidden}
+    .metric:before{
+      content:"";position:absolute;right:-30px;top:-30px;width:100px;height:100px;border-radius:999px;
+      background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(124,58,237,.12));
+    }
+    .metric .k{font-size:13px;color:var(--muted);margin-bottom:6px}
+    .metric .v{font-size:32px;font-weight:900;position:relative}
+    .metric .s{font-size:13px;color:var(--muted);margin-top:8px;position:relative}
+
+    .section-head{
+      display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px
+    }
+    .section-head h3{margin:0;font-size:21px}
+    .small{font-size:13px;color:var(--muted)}
+    .input,.select,.textarea{
+      width:100%;padding:12px 14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;outline:none
+    }
+    .input:focus,.select:focus,.textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+    .textarea{min-height:90px;resize:vertical}
+    .split{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+    .twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .threecol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+
+    .table-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+    .table-card{
+      border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;cursor:pointer;transition:.18s
+    }
+    .table-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+    .table-card.active{border-color:var(--primary);box-shadow:0 0 0 4px rgba(37,99,235,.10)}
+    .pill{
+      display:inline-flex;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;color:#fff;margin-top:8px
+    }
+    .free{background:var(--success)}
+    .busy{background:var(--warning)}
+    .ready{background:var(--purple)}
+    .paid{background:var(--primary)}
+
+    .menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+    .menu-card{
+      border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;display:grid;gap:10px
+    }
+    .price-tag{
+      display:inline-flex;padding:6px 10px;border-radius:999px;background:#eff6ff;color:var(--primary);
+      font-size:12px;font-weight:900
+    }
+    .row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+
+    .item-list,.history-list,.kitchen-list,.users-list{display:grid;gap:12px;max-height:560px;overflow:auto;padding-right:4px}
+    .item,.history-item,.kitchen-item,.user-item{
+      border:1px solid var(--line);border-radius:18px;padding:14px;background:#fff
+    }
+    .qty{
+      display:flex;align-items:center;gap:8px
+    }
+    .qty button{
+      width:36px;height:36px;border:none;border-radius:12px;background:#e2e8f0;font-weight:900;cursor:pointer
+    }
+    .total-box{
+      background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #c7d2fe;border-radius:18px;padding:14px
+    }
+
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{
+      border:none;border-radius:12px;padding:10px 12px;background:#e2e8f0;font-weight:800;cursor:pointer
+    }
+    .tab.active{background:var(--primary);color:#fff}
+
+    .kitchen-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .kcol{background:#f8fafc;border:1px solid var(--line);border-radius:20px;padding:12px;min-height:420px}
+    .badge{display:inline-flex;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:900;color:#fff}
+    .bnew{background:var(--amber)}
+    .bprep{background:var(--warning)}
+    .bready{background:var(--success)}
+    .bdel{background:var(--primary)}
+
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px}
+    table{width:100%;border-collapse:collapse;background:#fff}
+    th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+    th{background:#f8fafc}
+
+    .auth{
+      min-height:100vh;display:grid;place-items:center;padding:20px;
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.18), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(124,58,237,.18), transparent 30%),
+        linear-gradient(135deg,#0b1220,#111827);
+    }
+    .auth-card{
+      width:min(100%,500px);background:rgba(255,255,255,.98);border-radius:30px;padding:28px;
+      box-shadow:0 30px 70px rgba(0,0,0,.25)
+    }
+    .auth-card h2{margin:0 0 8px;font-size:30px}
+    .auth-card p{margin:0 0 18px;color:var(--muted)}
+    .demo{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:18px;padding:12px;margin-top:14px;font-size:13px}
+
+    .toast-wrap{position:fixed;right:16px;bottom:16px;z-index:1000;display:grid;gap:10px}
+    .toast{background:#0f172a;color:#fff;padding:14px 16px;border-radius:16px;box-shadow:var(--shadow);min-width:280px}
+
+    .mobile-nav{
+      display:none;position:fixed;left:10px;right:10px;bottom:10px;background:rgba(15,23,42,.96);backdrop-filter:blur(8px);
+      border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:8px;z-index:70;grid-template-columns:repeat(4,1fr);gap:8px
+    }
+    .mobile-nav button{
+      border:none;border-radius:14px;padding:10px 8px;background:transparent;color:#e5e7eb;font-size:12px;font-weight:800
+    }
+    .mobile-nav button.active{background:rgba(255,255,255,.12)}
+
+    @media (max-width:1100px){
+      .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .split,.g2,.g3,.twocol,.threecol,.kitchen-cols{grid-template-columns:1fr}
+    }
+    @media (max-width:860px){
+      .app{grid-template-columns:1fr}
+      .sidebar{position:fixed;left:0;top:0;bottom:0;width:290px;transform:translateX(-100%);transition:.25s}
+      .sidebar.show{transform:translateX(0)}
+      .mobile-top{display:flex}
+      .mobile-nav{display:grid}
+      .main{padding:16px 16px 90px}
+      .hero h2{font-size:24px}
+      .g4{grid-template-columns:1fr}
+    }
+    @media print{
+      body *{visibility:hidden}
+      .print-area,.print-area *{visibility:visible}
+      .print-area{position:absolute;left:0;top:0;width:100%;background:#fff}
+    }
+  </style>
+<script type="text/javascript" nonce="89eae62d2d624c53a1295569d13" src="//local.adguard.org?ts=1776898678596&amp;type=content-script&amp;dmn=chatgpt.com&amp;app=chrome.exe&amp;css=1&amp;js=1&amp;gcss=1&amp;rel=1&amp;rji=1&amp;sbe=0"></script>
+<script type="text/javascript" nonce="89eae62d2d624c53a1295569d13" src="//local.adguard.org?ts=1776898678596&amp;name=AdGuard%20Popup%20Blocker&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+<body>
+  <div id="loginView" class="auth">
+    <div class="auth-card">
+      <h2>Restaurant POS Pro Plus</h2>
+      <p>Sistema profesional de punto de venta para restaurante, optimizado para meseros desde teléfono, cocina y administración.</p>
+      <div class="twocol">
+        <div>
+          <label>Usuario</label>
+          <input id="loginUser" class="input" placeholder="admin">
+        </div>
+        <div>
+          <label>Contraseña</label>
+          <input id="loginPass" type="password" class="input" placeholder="1234">
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" style="width:100%" onclick="login()">Ingresar</button>
+      </div>
+      <div class="demo">
+        <strong>Accesos de prueba</strong><br>
+        admin / 1234<br>
+        mesero1 / 1234<br>
+        cocina / 1234
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div class="mobile-top">
+      <strong id="mobileTitle">Restaurant POS</strong>
+      <button onclick="toggleSidebar()">Menú</button>
+    </div>
+
+    <div class="app">
+      <aside id="sidebar" class="sidebar">
+        <div class="brand">
+          <div class="logo">RP</div>
+          <div>
+            <h1 id="brandName">Restaurant POS</h1>
+            <p id="brandSlogan">Control de ventas y cocina</p>
+          </div>
+        </div>
+
+        <div class="user">
+          <strong id="currentUserName">Usuario</strong>
+          <span id="currentUserRole">Rol</span>
+        </div>
+
+        <div id="navMenu" class="nav"></div>
+
+        <div class="side-actions">
+          <button class="white-btn" onclick="toggleSidebar(false)">Cerrar menú</button>
+          <button class="danger-btn" onclick="logout()">Cerrar sesión</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="hero">
+          <div class="hero-row">
+            <div>
+              <h2 id="viewTitle">Dashboard</h2>
+              <p id="viewSubtitle">Resumen general del restaurante</p>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-secondary" onclick="saveData()">Guardar</button>
+              <button class="btn btn-primary" onclick="syncNotice()">Sincronización</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="dashboardView" class="view"></section>
+        <section id="ordersView" class="view hidden"></section>
+        <section id="kitchenView" class="view hidden"></section>
+        <section id="historyView" class="view hidden"></section>
+        <section id="reportsView" class="view hidden"></section>
+        <section id="settingsView" class="view hidden"></section>
+        <section id="usersView" class="view hidden"></section>
+      </main>
+    </div>
+
+    <div id="mobileNav" class="mobile-nav"></div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script>
+    const STORAGE_KEY = "restaurant_pos_professional_v2";
+
+    const defaultState = {
+      business: {
+        name: "Restaurant POS Pro Plus",
+        slogan: "Control de ventas y cocina",
+        currency: "$",
+        taxPercent: 10,
+        servicePercent: 0
+      },
+      users: [
+        { id:1, username:"admin", password:"1234", role:"admin", name:"Administrador General", active:true },
+        { id:2, username:"mesero1", password:"1234", role:"waiter", name:"Laura Mesera", active:true },
+        { id:3, username:"mesero2", password:"1234", role:"waiter", name:"Carlos Mesero", active:true },
+        { id:4, username:"cocina", password:"1234", role:"kitchen", name:"Cocina Principal", active:true }
+      ],
+      tables: Array.from({length: 12}, (_,i)=>({
+        id:i+1, name:`Mesa ${i+1}`, status:"free"
+      })),
+      menu: [
+        { id:1, name:"Hamburguesa Clásica", category:"Comida", price:12000, stock:50, active:true },
+        { id:2, name:"Papas Fritas", category:"Acompañante", price:7000, stock:80, active:true },
+        { id:3, name:"Pizza Personal", category:"Comida", price:15000, stock:40, active:true },
+        { id:4, name:"Gaseosa", category:"Bebida", price:5000, stock:100, active:true },
+        { id:5, name:"Jugo Natural", category:"Bebida", price:6500, stock:60, active:true },
+        { id:6, name:"Ensalada", category:"Entrada", price:9000, stock:35, active:true },
+        { id:7, name:"Sopa del Día", category:"Entrada", price:8500, stock:25, active:true },
+        { id:8, name:"Postre", category:"Postre", price:6000, stock:30, active:true }
+      ],
+      payments:["Efectivo","Tarjeta","Transferencia","Mixto"],
+      permissions:{
+        admin:["dashboard","orders","kitchen","history","reports","settings","users"],
+        waiter:["dashboard","orders","history"],
+        kitchen:["dashboard","kitchen","history"]
+      },
+      orders:[],
+      notifications:[],
+      sequence:1,
+      ui:{
+        selectedTableId:1,
+        ordersTab:"create",
+        historyFilter:"all",
+        menuSearch:"",
+        kitchenSearch:""
+      }
+    };
+
+    function clone(v){ return JSON.parse(JSON.stringify(v)); }
+
+    let state = loadState();
+    let currentUser = null;
+    let currentView = "dashboard";
+    const seenNotifications = new Set();
+
+    function mergeDefaults(base, saved){
+      const out = clone(base);
+      if (!saved || typeof saved !== "object") return out;
+      out.business = {...out.business, ...(saved.business || {})};
+      out.users = Array.isArray(saved.users) ? saved.users : out.users;
+      out.tables = Array.isArray(saved.tables) ? saved.tables : out.tables;
+      out.menu = Array.isArray(saved.menu) ? saved.menu : out.menu;
+      out.payments = Array.isArray(saved.payments) ? saved.payments : out.payments;
+      out.permissions = {...out.permissions, ...(saved.permissions || {})};
+      out.orders = Array.isArray(saved.orders) ? saved.orders : out.orders;
+      out.notifications = Array.isArray(saved.notifications) ? saved.notifications : out.notifications;
+      out.sequence = Number(saved.sequence || out.sequence);
+      out.ui = {...out.ui, ...(saved.ui || {})};
+      return out;
+    }
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return mergeDefaults(defaultState, raw ? JSON.parse(raw) : null);
+      }catch(e){
+        return clone(defaultState);
+      }
+    }
+
+    function saveData(silent=false){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if(!silent) toast("Datos guardados correctamente");
+      renderAll();
+    }
+
+    function pushNotification({type="info", targetRole=null, targetUserId=null, title="", message=""}){
+      const notification = {
+        id: Date.now() + Math.floor(Math.random()*1000),
+        createdAt: nowISO(),
+        type,
+        targetRole,
+        targetUserId,
+        title,
+        message
+      };
+      state.notifications = Array.isArray(state.notifications) ? state.notifications : [];
+      state.notifications.push(notification);
+      if(state.notifications.length > 80) state.notifications = state.notifications.slice(-80);
+    }
+
+    function notificationMatchesUser(n){
+      if(!currentUser) return false;
+      if(n.targetUserId && Number(n.targetUserId) !== Number(currentUser.id)) return false;
+      if(n.targetRole && n.targetRole !== currentUser.role) return false;
+      return true;
+    }
+
+    function showPendingNotifications(){
+      if(!currentUser || !Array.isArray(state.notifications)) return;
+      state.notifications.forEach(n => {
+        if(seenNotifications.has(n.id)) return;
+        if(!notificationMatchesUser(n)) return;
+        seenNotifications.add(n.id);
+        toast(`${n.title ? n.title + ": " : ""}${n.message}`);
+      });
+    }
+
+    window.addEventListener("storage", (e)=>{
+      if(e.key === STORAGE_KEY){
+        state = loadState();
+        renderAll();
+        showPendingNotifications();
+      }
+    });
+
+    function login(){
+      const user = state.users.find(u =>
+        u.username === document.getElementById("loginUser").value.trim() &&
+        u.password === document.getElementById("loginPass").value.trim() &&
+        u.active
+      );
+      if(!user) return toast("Usuario o contraseña incorrectos");
+      currentUser = user;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      renderShell();
+      goTo("dashboard");
+      showPendingNotifications();
+      toast(`Bienvenido, ${currentUser.name}`);
+    }
+
+    function logout(){
+      currentUser = null;
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      toggleSidebar(false);
+    }
+
+    function allowedViews(){
+      return currentUser ? (state.permissions[currentUser.role] || []) : [];
+    }
+
+    function toggleSidebar(force){
+      const sb = document.getElementById("sidebar");
+      if(typeof force === "boolean") sb.classList.toggle("show", force);
+      else sb.classList.toggle("show");
+    }
+
+    function roleText(role){
+      return ({admin:"Administrador", waiter:"Mesero", kitchen:"Cocina"})[role] || role;
+    }
+
+    function money(v){
+      return state.business.currency + Number(v || 0).toLocaleString("es-CL");
+    }
+
+    function tableStatusText(v){
+      return ({free:"Libre", busy:"Ocupada", ready:"Lista", paid:"Pagada"})[v] || v;
+    }
+
+    function kitchenText(v){
+      return ({new:"Nuevo", preparing:"Preparando", ready:"Listo", delivered:"Entregado"})[v] || v;
+    }
+
+    function kitchenClass(v){
+      return ({new:"bnew", preparing:"bprep", ready:"bready", delivered:"bdel"})[v] || "bnew";
+    }
+
+    function renderShell(){
+      document.getElementById("brandName").textContent = state.business.name;
+      document.getElementById("brandSlogan").textContent = state.business.slogan;
+      document.getElementById("mobileTitle").textContent = state.business.name;
+      document.getElementById("currentUserName").textContent = currentUser.name;
+      document.getElementById("currentUserRole").textContent = roleText(currentUser.role);
+
+      const labels = {
+        dashboard:"Dashboard",
+        orders:"Pedidos",
+        kitchen:"Cocina",
+        history:"Historial",
+        reports:"Reportes",
+        settings:"Configuración",
+        users:"Usuarios"
+      };
+
+      const nav = document.getElementById("navMenu");
+      nav.innerHTML = "";
+      allowedViews().forEach(v=>{
+        const b = document.createElement("button");
+        b.textContent = labels[v];
+        b.className = currentView===v ? "active" : "";
+        b.onclick = ()=>goTo(v);
+        nav.appendChild(b);
+      });
+
+      const mobile = document.getElementById("mobileNav");
+      const mobileItems = allowedViews().slice(0,4);
+      mobile.innerHTML = mobileItems.map(v=>`<button class="${currentView===v?'active':''}" onclick="goTo('${v}')">${labels[v]}</button>`).join("");
+    }
+
+    function goTo(view){
+      if(!allowedViews().includes(view)) return toast("No tienes permisos para esta sección");
+      currentView = view;
+      document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+      document.getElementById(view + "View").classList.remove("hidden");
+      renderShell();
+      renderHeader();
+      renderAll();
+      toggleSidebar(false);
+    }
+
+    function renderHeader(){
+      const titles = {
+        dashboard:["Dashboard","Resumen general del restaurante"],
+        orders:["Pedidos","Flujo táctil y rápido para meseros"],
+        kitchen:["Cocina","Preparación y estados en tiempo real local"],
+        history:["Historial","Consulta e impresión de pedidos"],
+        reports:["Reportes","Ventas, ticket promedio y productos"],
+        settings:["Configuración","Negocio, mesas y menú"],
+        users:["Usuarios","Gestión de accesos del sistema"]
+      };
+      document.getElementById("viewTitle").textContent = titles[currentView][0];
+      document.getElementById("viewSubtitle").textContent = titles[currentView][1];
+    }
+
+    function todayKey(dateStr){
+      return (dateStr || "").slice(0,10);
+    }
+
+    function nowISO(){ return new Date().toISOString(); }
+    function nowPretty(){ return new Date().toLocaleString("es-CL"); }
+
+    function openOrders(){
+      return state.orders.filter(o => o.status !== "paid");
+    }
+
+    function getOpenOrderByTable(tableId){
+      return state.orders.find(o => o.tableId === tableId && o.status !== "paid");
+    }
+
+    function tableById(id){
+      return state.tables.find(t => t.id === id);
+    }
+
+    function recalcOrder(order){
+      order.subtotal = order.items.reduce((a,b)=>a + (b.qty * b.price), 0);
+      order.tax = Math.round(order.subtotal * ((Number(state.business.taxPercent) || 0) / 100));
+      order.service = Math.round(order.subtotal * ((Number(state.business.servicePercent) || 0) / 100));
+      order.total = order.subtotal + order.tax + order.service;
+      if(order.items.length === 0 && order.status !== "paid"){
+        order.kitchenStatus = "new";
+      }
+    }
+
+    function updateAllTableStatuses(){
+      state.tables.forEach(t => t.status = "free");
+      state.orders.filter(o => o.status !== "paid").forEach(o => {
+        const t = tableById(o.tableId);
+        if (!t) return;
+        t.status = o.kitchenStatus === "ready" ? "ready" : "busy";
+      });
+    }
+
+    function createOrderForTable(tableId){
+      const t = tableById(tableId);
+      const order = {
+        id: state.sequence++,
+        invoiceNo: "",
+        tableId: tableId,
+        tableName: t ? t.name : `Mesa ${tableId}`,
+        waiterId: currentUser.id,
+        waiterName: currentUser.name,
+        items: [],
+        note: "",
+        paymentMethod: state.payments[0],
+        subtotal: 0,
+        tax: 0,
+        service: 0,
+        total: 0,
+        status: "open",
+        kitchenStatus: "new",
+        createdAt: nowISO(),
+        createdReadable: nowPretty()
+      };
+      state.orders.push(order);
+      updateAllTableStatuses();
+      return order;
+    }
+
+    function renderAll(){
+      if(!currentUser) return;
+      updateAllTableStatuses();
+      renderDashboard();
+      renderOrders();
+      renderKitchen();
+      renderHistory();
+      renderReports();
+      renderSettings();
+      renderUsers();
+    }
+
+    function renderDashboard(){
+      const el = document.getElementById("dashboardView");
+      const today = new Date().toISOString().slice(0,10);
+      const paidToday = state.orders.filter(o => o.status === "paid" && todayKey(o.paidAt || o.createdAt) === today);
+      const salesToday = paidToday.reduce((a,b)=>a+b.total,0);
+      const occupied = state.tables.filter(t=>t.status!=="free").length;
+      const kitchenPending = state.orders.filter(o => o.status !== "paid" && ["new","preparing"].includes(o.kitchenStatus)).length;
+      const waiterOpen = currentUser.role === "waiter"
+        ? state.orders.filter(o => o.status !== "paid" && o.waiterId === currentUser.id).length
+        : state.orders.filter(o => o.status !== "paid").length;
+
+      el.innerHTML = `
+        <div class="grid g4">
+          <div class="card metric"><div class="k">Ventas de hoy</div><div class="v">${money(salesToday)}</div><div class="s">${paidToday.length} pedidos cobrados hoy</div></div>
+          <div class="card metric"><div class="k">Mesas ocupadas</div><div class="v">${occupied}/${state.tables.length}</div><div class="s">Control general del salón</div></div>
+          <div class="card metric"><div class="k">Pendientes en cocina</div><div class="v">${kitchenPending}</div><div class="s">Nuevos o preparando</div></div>
+          <div class="card metric"><div class="k">Pedidos activos</div><div class="v">${waiterOpen}</div><div class="s">${roleText(currentUser.role)}</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="section-head"><h3>Estado de mesas</h3><span class="small">Vista rápida</span></div>
+            <div class="table-grid">
+              ${state.tables.map(t=>`
+                <div class="table-card" onclick="${allowedViews().includes('orders') ? `goTo('orders'); selectTable(${t.id})` : ''}">
+                  <strong>${escapeHtml(t.name)}</strong><br>
+                  <span class="small">ID ${t.id}</span><br>
+                  <span class="pill ${t.status}">${tableStatusText(t.status)}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head"><h3>Actividad reciente</h3><span class="small">Últimos pedidos</span></div>
+            <div class="history-list">
+              ${state.orders.slice().sort((a,b)=>b.id-a.id).slice(0,8).map(o=>`
+                <div class="history-item">
+                  <div class="row">
+                    <div><strong>${o.invoiceNo || ('Pedido #' + o.id)}</strong><br><span class="small">${escapeHtml(o.tableName)} · ${escapeHtml(o.waiterName)}</span></div>
+                    <div><span class="badge ${kitchenClass(o.kitchenStatus)}">${kitchenText(o.kitchenStatus)}</span></div>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="row"><span class="small">${o.paidReadable || o.createdReadable}</span><strong>${money(o.total)}</strong></div>
+                </div>
+              `).join("") || `<div class="small">Sin pedidos registrados.</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTable(id){
+      state.ui.selectedTableId = id;
+      state.ui.ordersTab = "create";
+      saveData(true);
+      renderOrders();
+      goTo("orders");
+    }
+
+    function filteredMenu(){
+      const q = (state.ui.menuSearch || "").toLowerCase().trim();
+      return state.menu.filter(m => m.active && (q ? (m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q)) : true));
+    }
+
+    function setOrdersTab(tab){
+      state.ui.ordersTab = tab;
+      saveData(true);
+      renderOrders();
+    }
+
+    function handleMenuSearch(v){
+      state.ui.menuSearch = v;
+      renderOrders();
+    }
+
+    function addToOrder(menuId){
+      const selectedTableId = state.ui.selectedTableId;
+      const menu = state.menu.find(m=>m.id===menuId);
+      if(!menu || menu.stock <= 0) return toast("Producto sin stock");
+      let order = getOpenOrderByTable(selectedTableId);
+      if(!order) order = createOrderForTable(selectedTableId);
+
+      let line = order.items.find(i=>i.menuId===menuId);
+      const currentQty = line ? line.qty : 0;
+      if(currentQty + 1 > menu.stock){
+        return toast("No hay más stock disponible");
+      }
+
+      if(line) line.qty += 1;
+      else order.items.push({menuId:menu.id, name:menu.name, price:menu.price, qty:1});
+
+      order.tableName = tableById(selectedTableId)?.name || order.tableName;
+      recalcOrder(order);
+      saveData(true);
+      renderOrders();
+      toast("Producto agregado");
+    }
+
+    function changeQty(orderId, menuId, delta){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order) return;
+      const line = order.items.find(i=>i.menuId===menuId);
+      const menu = state.menu.find(m=>m.id===menuId);
+      if(!line || !menu) return;
+
+      if(delta > 0 && line.qty + 1 > menu.stock){
+        return toast("Stock insuficiente");
+      }
+      line.qty += delta;
+      if(line.qty <= 0) order.items = order.items.filter(i=>i.menuId!==menuId);
+      recalcOrder(order);
+
+      if(order.items.length === 0){
+        if(confirm("El pedido quedó vacío. ¿Deseas eliminarlo?")){
+          state.orders = state.orders.filter(o=>o.id!==orderId);
+        }
+      }
+
+      saveData(true);
+      renderOrders();
+    }
+
+    function updateOrderNote(orderId, value){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order) return;
+      order.note = value;
+      saveData(true);
+    }
+
+    function updatePayment(orderId, value){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order) return;
+      order.paymentMethod = value;
+      saveData(true);
+    }
+
+    function sendToKitchen(orderId){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order || order.items.length===0) return toast("El pedido no tiene productos");
+      if(order.kitchenStatus === "ready") return toast("Este pedido ya está listo");
+      order.kitchenStatus = "new";
+      pushNotification({
+        type:"kitchen_new_order",
+        targetRole:"kitchen",
+        title:"Nuevo pedido",
+        message:`Pedido #${order.id} de ${order.tableName} enviado por ${order.waiterName}`
+      });
+      saveData(true);
+      showPendingNotifications();
+      renderAll();
+      toast(`Pedido #${order.id} enviado a cocina`);
+    }
+
+    function cancelOrder(orderId){
+      if(!confirm("¿Cancelar este pedido?")) return;
+      state.orders = state.orders.filter(o=>o.id!==orderId);
+      updateAllTableStatuses();
+      saveData(true);
+      renderAll();
+      toast("Pedido cancelado");
+    }
+
+    function markDelivered(orderId){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order) return;
+      order.kitchenStatus = "delivered";
+      saveData(true);
+      renderAll();
+      toast("Pedido entregado");
+    }
+
+    function checkout(orderId){
+      const order = state.orders.find(o=>o.id===orderId);
+      if(!order || order.items.length===0) return toast("No hay pedido para cobrar");
+      const insufficient = order.items.find(i => {
+        const m = state.menu.find(x=>x.id===i.menuId);
+        return !m || m.stock < i.qty;
+      });
+      if(insufficient) return toast(`Stock insuficiente para ${insufficient.name}`);
+
+      recalcOrder(order);
+      order.items.forEach(i => {
+        const m = state.menu.find(x=>x.id===i.menuId);
+        m.stock -= i.qty;
+      });
+      order.status = "paid";
+      order.invoiceNo = "FAC-" + String(order.id).padStart(5,"0");
+      order.paidAt = nowISO();
+      order.paidReadable = nowPretty();
+      if(order.kitchenStatus === "new") order.kitchenStatus = "delivered";
+
+      updateAllTableStatuses();
+      saveData(true);
+      renderAll();
+      printInvoice(order.id);
+      toast("Pedido cobrado correctamente");
+    }
+
+    function renderOrderEditor(){
+      const selectedTableId = state.ui.selectedTableId;
+      const order = getOpenOrderByTable(selectedTableId);
+      return `
+        <div class="split">
+          <div class="card">
+            <div class="section-head">
+              <h3>Mesas y menú</h3>
+              <div class="toolbar" style="min-width:240px">
+                <input class="input" value="${escapeHtml(state.ui.menuSearch)}" placeholder="Buscar producto..." oninput="handleMenuSearch(this.value)">
+              </div>
+            </div>
+            <div class="table-grid" style="margin-bottom:16px">
+              ${state.tables.map(t=>`
+                <div class="table-card ${selectedTableId===t.id?'active':''}" onclick="selectTable(${t.id})">
+                  <strong>${escapeHtml(t.name)}</strong><br>
+                  <span class="small">${getOpenOrderByTable(t.id) ? 'Pedido activo' : 'Sin pedido'}</span><br>
+                  <span class="pill ${t.status}">${tableStatusText(t.status)}</span>
+                </div>
+              `).join("")}
+            </div>
+            <div class="section-head"><h3>Productos</h3><span class="small">${filteredMenu().length} disponibles</span></div>
+            <div class="menu-grid">
+              ${filteredMenu().map(m=>`
+                <div class="menu-card">
+                  <div class="row">
+                    <div><strong>${escapeHtml(m.name)}</strong><br><span class="small">${escapeHtml(m.category)}</span></div>
+                    <span class="price-tag">${money(m.price)}</span>
+                  </div>
+                  <div class="small">Stock: ${m.stock}</div>
+                  <button class="btn btn-primary" onclick="addToOrder(${m.id})" ${m.stock<=0?'disabled':''}>Agregar</button>
+                </div>
+              `).join("") || `<div class="small">No hay productos para mostrar.</div>`}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h3>${escapeHtml(tableById(selectedTableId)?.name || "Mesa")}</h3>
+              <span class="small">${order ? "Editando pedido activo" : "Aún no hay pedido"}</span>
+            </div>
+            ${renderCart(order)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCart(order){
+      if(!order) return `<div class="small">Selecciona la mesa y agrega productos para crear un pedido.</div>`;
+      return `
+        <div class="item-list">
+          ${order.items.map(i=>`
+            <div class="item">
+              <div class="row">
+                <div><strong>${escapeHtml(i.name)}</strong><br><span class="small">${money(i.price)} c/u</span></div>
+                <div class="qty">
+                  <button onclick="changeQty(${order.id},${i.menuId},-1)">−</button>
+                  <strong>${i.qty}</strong>
+                  <button onclick="changeQty(${order.id},${i.menuId},1)">+</button>
+                </div>
+              </div>
+            </div>
+          `).join("") || `<div class="small">Sin productos en el pedido.</div>`}
+        </div>
+
+        <div style="margin-top:14px">
+          <label>Nota para cocina</label>
+          <textarea class="textarea" oninput="updateOrderNote(${order.id}, this.value)">${escapeHtml(order.note)}</textarea>
+        </div>
+
+        <div style="margin-top:14px">
+          <label>Método de pago</label>
+          <select class="select" onchange="updatePayment(${order.id}, this.value)">
+            ${state.payments.map(p=>`<option ${p===order.paymentMethod?'selected':''}>${p}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="total-box" style="margin-top:14px">
+          <div class="row"><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div>
+          <div class="row"><span>Impuesto (${state.business.taxPercent}%)</span><strong>${money(order.tax)}</strong></div>
+          <div class="row"><span>Servicio (${state.business.servicePercent}%)</span><strong>${money(order.service)}</strong></div>
+          <div class="divider"></div>
+          <div class="row"><strong>Total</strong><strong>${money(order.total)}</strong></div>
+        </div>
+
+        <div class="toolbar" style="margin-top:14px">
+          <button class="btn btn-warning" onclick="sendToKitchen(${order.id})">Enviar a cocina</button>
+          <button class="btn btn-success" onclick="checkout(${order.id})">Cobrar</button>
+          <button class="btn btn-danger" onclick="cancelOrder(${order.id})">Cancelar</button>
+        </div>
+      `;
+    }
+
+    function renderOrderManagement(){
+      let orders = state.orders.slice().sort((a,b)=>b.id-a.id);
+      if(currentUser.role === "waiter") orders = orders.filter(o=>o.waiterId===currentUser.id);
+
+      return `
+        <div class="card">
+          <div class="section-head"><h3>Gestionar pedidos</h3><span class="small">${orders.length} registros</span></div>
+          <div class="history-list">
+            ${orders.map(o=>`
+              <div class="history-item">
+                <div class="row">
+                  <div><strong>${o.invoiceNo || ('Pedido #' + o.id)}</strong><br><span class="small">${escapeHtml(o.tableName)} · ${escapeHtml(o.waiterName)}</span></div>
+                  <div class="row"><span class="badge ${kitchenClass(o.kitchenStatus)}">${kitchenText(o.kitchenStatus)}</span><strong>${money(o.total)}</strong></div>
+                </div>
+                <div class="divider"></div>
+                <div class="small">${o.items.map(i=>`${i.qty}x ${escapeHtml(i.name)}`).join(" · ") || "Sin productos"}</div>
+                <div class="row" style="margin-top:12px">
+                  <span class="small">${o.paidReadable || o.createdReadable}</span>
+                  <div class="toolbar">
+                    ${o.status !== "paid" ? `<button class="btn btn-secondary" onclick="selectTable(${o.tableId})">Abrir</button>` : ""}
+                    ${o.kitchenStatus === "ready" && o.status !== "paid" ? `<button class="btn btn-success" onclick="markDelivered(${o.id})">Entregar</button>` : ""}
+                    ${o.status !== "paid" ? `<button class="btn btn-primary" onclick="checkout(${o.id})">Cobrar</button>` : `<button class="btn btn-secondary" onclick="printInvoice(${o.id})">Imprimir</button>`}
+                  </div>
+                </div>
+              </div>
+            `).join("") || `<div class="small">Sin pedidos para mostrar.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOrders(){
+      const el = document.getElementById("ordersView");
+      if(!allowedViews().includes("orders")) return el.innerHTML = "";
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-head">
+            <h3>Pedidos y mesas</h3>
+            <div class="tabs">
+              <button class="tab ${state.ui.ordersTab==='create'?'active':''}" onclick="setOrdersTab('create')">Crear / Editar</button>
+              <button class="tab ${state.ui.ordersTab==='manage'?'active':''}" onclick="setOrdersTab('manage')">Gestionar</button>
+            </div>
+          </div>
+          ${state.ui.ordersTab === 'create' ? renderOrderEditor() : renderOrderManagement()}
+        </div>
+      `;
+    }
+
+    function kitchenCard(o, actionLabel, actionFn, btnClass){
+      return `
+        <div class="kitchen-item">
+          <div class="row">
+            <div><strong>Pedido #${o.id}</strong><br><span class="small">${escapeHtml(o.tableName)} · ${escapeHtml(o.waiterName)}</span></div>
+            <strong>${money(o.total)}</strong>
+          </div>
+          <div class="divider"></div>
+          <div class="small">${o.items.map(i=>`${i.qty}x ${escapeHtml(i.name)}`).join(" · ")}</div>
+          <div class="small" style="margin-top:8px">${o.note ? 'Nota: ' + escapeHtml(o.note) : 'Sin nota para cocina'}</div>
+          <div class="toolbar" style="margin-top:12px">
+            <button class="btn ${btnClass}" onclick="${actionFn}(${o.id})">${actionLabel}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function moveKitchen(orderId, newState){
+      const o = state.orders.find(x=>x.id===orderId);
+      if(!o) return;
+      o.kitchenStatus = newState;
+      if(newState === "ready"){
+        pushNotification({
+          type:"waiter_order_ready",
+          targetUserId:o.waiterId,
+          title:"Pedido listo",
+          message:`El pedido #${o.id} de ${o.tableName} está listo para entregar`
+        });
+      }
+      saveData(true);
+      showPendingNotifications();
+      renderAll();
+      toast(`Pedido #${o.id} actualizado a ${kitchenText(newState)}`);
+    }
+
+    function notifyReady(orderId){
+      const o = state.orders.find(x=>x.id===orderId);
+      if(!o) return;
+      pushNotification({
+        type:"waiter_order_ready",
+        targetUserId:o.waiterId,
+        title:"Pedido listo",
+        message:`El pedido #${o.id} de ${o.tableName} está listo para entregar`
+      });
+      saveData(true);
+      showPendingNotifications();
+      toast(`Aviso enviado a ${o.waiterName}`);
+    }
+
+    function renderKitchen(){
+      const el = document.getElementById("kitchenView");
+      if(!allowedViews().includes("kitchen")) return el.innerHTML = "";
+      const n = state.orders.filter(o=>o.status!=="paid" && o.kitchenStatus==="new");
+      const p = state.orders.filter(o=>o.status!=="paid" && o.kitchenStatus==="preparing");
+      const r = state.orders.filter(o=>o.status!=="paid" && o.kitchenStatus==="ready");
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-head"><h3>Panel de cocina</h3><span class="small">Flujo claro por columnas</span></div>
+          <div class="kitchen-cols">
+            <div class="kcol">
+              <h4><span class="badge bnew">Nuevos</span></h4>
+              <div class="kitchen-list">${n.map(o=>kitchenCard(o,"Tomar pedido","takeKitchen","btn-warning")).join("") || `<div class="small">Sin pedidos nuevos.</div>`}</div>
+            </div>
+            <div class="kcol">
+              <h4><span class="badge bprep">Preparando</span></h4>
+              <div class="kitchen-list">${p.map(o=>kitchenCard(o,"Marcar listo","finishKitchen","btn-success")).join("") || `<div class="small">Sin pedidos en preparación.</div>`}</div>
+            </div>
+            <div class="kcol">
+              <h4><span class="badge bready">Listos</span></h4>
+              <div class="kitchen-list">
+                ${r.map(o=>`
+                  <div class="kitchen-item">
+                    <div class="row">
+                      <div><strong>Pedido #${o.id}</strong><br><span class="small">${escapeHtml(o.tableName)} · ${escapeHtml(o.waiterName)}</span></div>
+                      <strong>${money(o.total)}</strong>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="small">${o.items.map(i=>`${i.qty}x ${escapeHtml(i.name)}`).join(" · ")}</div>
+                    <div class="small" style="margin-top:8px">${o.note ? 'Nota: ' + escapeHtml(o.note) : 'Sin nota para cocina'}</div>
+                    <div class="toolbar" style="margin-top:12px">
+                      <button class="btn btn-primary" onclick="notifyReady(${o.id})">Avisar mesero</button>
+                    </div>
+                  </div>
+                `).join("") || `<div class="small">No hay pedidos listos.</div>`}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function takeKitchen(orderId){ moveKitchen(orderId, "preparing"); }
+    function finishKitchen(orderId){ moveKitchen(orderId, "ready"); }
+
+    function setHistoryFilter(v){
+      state.ui.historyFilter = v;
+      renderHistory();
+    }
+
+    function renderHistory(){
+      const el = document.getElementById("historyView");
+      if(!allowedViews().includes("history")) return el.innerHTML = "";
+
+      let orders = state.orders.slice().sort((a,b)=>b.id-a.id);
+      if(currentUser.role === "waiter") orders = orders.filter(o=>o.waiterId===currentUser.id);
+      if(state.ui.historyFilter !== "all") orders = orders.filter(o => o.status === state.ui.historyFilter);
+
+      el.innerHTML = `
+        <div class="card">
+          <div class="section-head">
+            <h3>Historial</h3>
+            <div class="tabs">
+              <button class="tab ${state.ui.historyFilter==='all'?'active':''}" onclick="setHistoryFilter('all')">Todos</button>
+              <button class="tab ${state.ui.historyFilter==='open'?'active':''}" onclick="setHistoryFilter('open')">Abiertos</button>
+              <button class="tab ${state.ui.historyFilter==='paid'?'active':''}" onclick="setHistoryFilter('paid')">Pagados</button>
+            </div>
+          </div>
+          <div class="history-list">
+            ${orders.map(o=>`
+              <div class="history-item">
+                <div class="row">
+                  <div><strong>${o.invoiceNo || ('Pedido #' + o.id)}</strong><br><span class="small">${escapeHtml(o.tableName)} · ${escapeHtml(o.waiterName)}</span></div>
+                  <div class="row"><span class="badge ${kitchenClass(o.kitchenStatus)}">${kitchenText(o.kitchenStatus)}</span><strong>${money(o.total)}</strong></div>
+                </div>
+                <div class="divider"></div>
+                <div class="small">${o.items.map(i=>`${i.qty}x ${escapeHtml(i.name)}`).join(" · ") || "Sin productos"}</div>
+                <div class="row" style="margin-top:12px">
+                  <span class="small">${o.paidReadable || o.createdReadable}</span>
+                  <button class="btn btn-secondary" onclick="printInvoice(${o.id})">Imprimir</button>
+                </div>
+              </div>
+            `).join("") || `<div class="small">No hay registros para este filtro.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReports(){
+      const el = document.getElementById("reportsView");
+      if(!allowedViews().includes("reports")) return el.innerHTML = "";
+
+      const paid = state.orders.filter(o=>o.status==="paid");
+      const totalSales = paid.reduce((a,b)=>a+b.total,0);
+      const avgTicket = paid.length ? Math.round(totalSales / paid.length) : 0;
+      const perProduct = {};
+      const perWaiter = {};
+
+      paid.forEach(o=>{
+        if(!perWaiter[o.waiterName]) perWaiter[o.waiterName] = {orders:0, sales:0};
+        perWaiter[o.waiterName].orders += 1;
+        perWaiter[o.waiterName].sales += o.total;
+
+        o.items.forEach(i=>{
+          if(!perProduct[i.name]) perProduct[i.name] = {qty:0, sales:0};
+          perProduct[i.name].qty += i.qty;
+          perProduct[i.name].sales += i.qty * i.price;
+        });
+      });
+
+      const topProducts = Object.entries(perProduct).sort((a,b)=>b[1].qty - a[1].qty);
+
+      el.innerHTML = `
+        <div class="grid g3">
+          <div class="card metric"><div class="k">Ventas totales</div><div class="v">${money(totalSales)}</div><div class="s">${paid.length} facturas cobradas</div></div>
+          <div class="card metric"><div class="k">Ticket promedio</div><div class="v">${money(avgTicket)}</div><div class="s">Promedio por pedido</div></div>
+          <div class="card metric"><div class="k">Unidades vendidas</div><div class="v">${topProducts.reduce((a,b)=>a+b[1].qty,0)}</div><div class="s">Cantidad total facturada</div></div>
+        </div>
+
+        <div class="grid g2">
+          <div class="card">
+            <div class="section-head"><h3>Ventas por producto</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Producto</th><th>Cantidad</th><th>Ventas</th></tr></thead>
+                <tbody>
+                  ${topProducts.map(([name,data])=>`
+                    <tr><td>${escapeHtml(name)}</td><td>${data.qty}</td><td>${money(data.sales)}</td></tr>
+                  `).join("") || `<tr><td colspan="3">Sin datos aún</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head"><h3>Rendimiento por mesero</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mesero</th><th>Pedidos</th><th>Ventas</th></tr></thead>
+                <tbody>
+                  ${Object.entries(perWaiter).map(([name,data])=>`
+                    <tr><td>${escapeHtml(name)}</td><td>${data.orders}</td><td>${money(data.sales)}</td></tr>
+                  `).join("") || `<tr><td colspan="3">Sin datos aún</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettings(){
+      const el = document.getElementById("settingsView");
+      if(!allowedViews().includes("settings")) return el.innerHTML = "";
+
+      el.innerHTML = `
+        <div class="grid g2">
+          <div class="card">
+            <div class="section-head"><h3>Datos del negocio</h3></div>
+            <div class="twocol">
+              <div><label>Nombre</label><input id="bizName" class="input" value="${escapeAttr(state.business.name)}"></div>
+              <div><label>Eslogan</label><input id="bizSlogan" class="input" value="${escapeAttr(state.business.slogan)}"></div>
+              <div><label>Moneda</label><input id="bizCurrency" class="input" value="${escapeAttr(state.business.currency)}"></div>
+              <div><label>Impuesto %</label><input id="bizTax" type="number" class="input" value="${state.business.taxPercent}"></div>
+              <div><label>Servicio %</label><input id="bizService" type="number" class="input" value="${state.business.servicePercent}"></div>
+            </div>
+            <div class="toolbar" style="margin-top:14px">
+              <button class="btn btn-primary" onclick="saveBusiness()">Guardar negocio</button>
+              <button class="btn btn-danger" onclick="resetSystem()">Reiniciar demo</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head"><h3>Mesas</h3></div>
+            <div class="toolbar">
+              <input id="newTableName" class="input" placeholder="Ej: Terraza 1">
+              <button class="btn btn-success" onclick="addTable()">Agregar mesa</button>
+            </div>
+            <div class="item-list" style="margin-top:14px">
+              ${state.tables.map(t=>`
+                <div class="item">
+                  <div class="row">
+                    <div><strong>${escapeHtml(t.name)}</strong><br><span class="small">${tableStatusText(t.status)}</span></div>
+                    <div class="toolbar">
+                      <button class="btn btn-secondary" onclick="renameTable(${t.id})">Renombrar</button>
+                      <button class="btn btn-danger" onclick="removeTable(${t.id})">Eliminar</button>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h3>Menú</h3></div>
+          <div class="threecol">
+            <input id="menuName" class="input" placeholder="Producto">
+            <input id="menuCategory" class="input" placeholder="Categoría">
+            <input id="menuPrice" type="number" class="input" placeholder="Precio">
+            <input id="menuStock" type="number" class="input" placeholder="Stock">
+          </div>
+          <div class="toolbar" style="margin-top:14px"><button class="btn btn-success" onclick="addMenuItem()">Agregar producto</button></div>
+          <div class="table-wrap" style="margin-top:14px">
+            <table>
+              <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Activo</th><th>Acciones</th></tr></thead>
+              <tbody>
+                ${state.menu.map(m=>`
+                  <tr>
+                    <td>${escapeHtml(m.name)}</td>
+                    <td>${escapeHtml(m.category)}</td>
+                    <td>${money(m.price)}</td>
+                    <td>${m.stock}</td>
+                    <td>${m.active ? "Sí" : "No"}</td>
+                    <td>
+                      <button class="btn btn-secondary" onclick="toggleMenu(${m.id})">${m.active ? "Desactivar" : "Activar"}</button>
+                      <button class="btn btn-danger" onclick="deleteMenuItem(${m.id})">Eliminar</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveBusiness(){
+      state.business.name = document.getElementById("bizName").value.trim() || state.business.name;
+      state.business.slogan = document.getElementById("bizSlogan").value.trim();
+      state.business.currency = document.getElementById("bizCurrency").value.trim() || "$";
+      state.business.taxPercent = Math.max(0, Number(document.getElementById("bizTax").value || 0));
+      state.business.servicePercent = Math.max(0, Number(document.getElementById("bizService").value || 0));
+      saveData(true);
+      renderShell();
+      toast("Datos del negocio actualizados");
+    }
+
+    function addTable(){
+      const name = document.getElementById("newTableName").value.trim();
+      if(!name) return toast("Escribe el nombre de la mesa");
+      state.tables.push({id:Date.now(), name, status:"free"});
+      saveData(true);
+      toast("Mesa agregada");
+    }
+
+    function renameTable(id){
+      const t = state.tables.find(x=>x.id===id);
+      if(!t) return;
+      const name = prompt("Nuevo nombre para la mesa:", t.name);
+      if(!name || !name.trim()) return;
+      t.name = name.trim();
+      state.orders.filter(o=>o.tableId===id).forEach(o=>o.tableName = t.name);
+      saveData(true);
+      toast("Mesa actualizada");
+    }
+
+    function removeTable(id){
+      if(state.orders.some(o=>o.tableId===id && o.status!=="paid")) return toast("No puedes eliminar una mesa con pedido activo");
+      state.tables = state.tables.filter(t=>t.id!==id);
+      if(state.ui.selectedTableId === id) state.ui.selectedTableId = state.tables[0]?.id || 1;
+      saveData(true);
+      toast("Mesa eliminada");
+    }
+
+    function addMenuItem(){
+      const name = document.getElementById("menuName").value.trim();
+      const category = document.getElementById("menuCategory").value.trim() || "General";
+      const price = Number(document.getElementById("menuPrice").value || 0);
+      const stock = Math.max(0, Number(document.getElementById("menuStock").value || 0));
+      if(!name || price <= 0) return toast("Completa producto y precio");
+      state.menu.push({id:Date.now(), name, category, price, stock, active:true});
+      saveData(true);
+      toast("Producto agregado");
+    }
+
+    function toggleMenu(id){
+      const m = state.menu.find(x=>x.id===id);
+      if(!m) return;
+      m.active = !m.active;
+      saveData(true);
+      toast("Estado del producto actualizado");
+    }
+
+    function deleteMenuItem(id){
+      if(state.orders.some(o => o.items.some(i => i.menuId === id) && o.status !== "paid")){
+        return toast("No puedes eliminar un producto usado en un pedido activo");
+      }
+      if(!confirm("¿Eliminar este producto del menú?")) return;
+      state.menu = state.menu.filter(m=>m.id!==id);
+      saveData(true);
+      toast("Producto eliminado");
+    }
+
+    function renderUsers(){
+      const el = document.getElementById("usersView");
+      if(!allowedViews().includes("users")) return el.innerHTML = "";
+
+      el.innerHTML = `
+        <div class="grid g2">
+          <div class="card">
+            <div class="section-head"><h3>Crear usuario</h3></div>
+            <div class="twocol">
+              <div><label>Nombre completo</label><input id="uName" class="input" placeholder="Nombre"></div>
+              <div><label>Usuario</label><input id="uUser" class="input" placeholder="usuario"></div>
+              <div><label>Contraseña</label><input id="uPass" class="input" placeholder="1234"></div>
+              <div>
+                <label>Rol</label>
+                <select id="uRole" class="select">
+                  <option value="waiter">Mesero</option>
+                  <option value="kitchen">Cocina</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+            </div>
+            <div class="toolbar" style="margin-top:14px"><button class="btn btn-success" onclick="createUser()">Agregar usuario</button></div>
+          </div>
+
+          <div class="card">
+            <div class="section-head"><h3>Permisos base</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Rol</th><th>Módulos</th></tr></thead>
+                <tbody>
+                  ${Object.entries(state.permissions).map(([role,mods])=>`
+                    <tr><td>${roleText(role)}</td><td>${mods.join(", ")}</td></tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head"><h3>Usuarios del sistema</h3></div>
+          <div class="users-list">
+            ${state.users.map(u=>`
+              <div class="user-item">
+                <div class="row">
+                  <div><strong>${escapeHtml(u.name)}</strong><br><span class="small">@${escapeHtml(u.username)} · ${roleText(u.role)}</span></div>
+                  <div class="toolbar">
+                    <button class="btn btn-secondary" onclick="toggleUser(${u.id})">${u.active ? "Desactivar" : "Activar"}</button>
+                    ${u.username !== "admin" ? `<button class="btn btn-danger" onclick="deleteUser(${u.id})">Eliminar</button>` : ""}
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function createUser(){
+      const name = document.getElementById("uName").value.trim();
+      const username = document.getElementById("uUser").value.trim();
+      const password = document.getElementById("uPass").value.trim();
+      const role = document.getElementById("uRole").value;
+      if(!name || !username || !password) return toast("Completa todos los datos");
+      if(state.users.some(u=>u.username===username)) return toast("Ese usuario ya existe");
+      state.users.push({id:Date.now(), name, username, password, role, active:true});
+      saveData(true);
+      toast("Usuario creado");
+    }
+
+    function toggleUser(id){
+      const u = state.users.find(x=>x.id===id);
+      if(!u) return;
+      u.active = !u.active;
+      saveData(true);
+      toast("Usuario actualizado");
+    }
+
+    function deleteUser(id){
+      if(currentUser && currentUser.id === id) return toast("No puedes eliminar el usuario actual");
+      state.users = state.users.filter(u=>u.id!==id);
+      saveData(true);
+      toast("Usuario eliminado");
+    }
+
+    function printInvoice(orderId){
+      const o = state.orders.find(x=>x.id===orderId);
+      if(!o) return;
+      const area = document.createElement("div");
+      area.className = "print-area";
+      area.innerHTML = `
+        <div style="padding:24px;font-family:Arial,sans-serif;color:#000;background:#fff">
+          <h2 style="margin:0 0 8px">${escapeHtml(state.business.name)}</h2>
+          <div>${escapeHtml(state.business.slogan)}</div>
+          <hr>
+          <div><strong>Factura:</strong> ${escapeHtml(o.invoiceNo || ('Pedido #' + o.id))}</div>
+          <div><strong>Fecha:</strong> ${escapeHtml(o.paidReadable || o.createdReadable)}</div>
+          <div><strong>Mesa:</strong> ${escapeHtml(o.tableName)}</div>
+          <div><strong>Mesero:</strong> ${escapeHtml(o.waiterName)}</div>
+          <hr>
+          <table style="width:100%;border-collapse:collapse">
+            <thead>
+              <tr>
+                <th style="text-align:left;padding:6px;border-bottom:1px solid #ddd">Producto</th>
+                <th style="text-align:right;padding:6px;border-bottom:1px solid #ddd">Cant.</th>
+                <th style="text-align:right;padding:6px;border-bottom:1px solid #ddd">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${o.items.map(i=>`
+                <tr>
+                  <td style="padding:6px;border-bottom:1px solid #eee">${escapeHtml(i.name)}</td>
+                  <td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${i.qty}</td>
+                  <td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${money(i.price * i.qty)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <hr>
+          <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>${money(o.subtotal)}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span>Impuesto</span><strong>${money(o.tax)}</strong></div>
+          <div style="display:flex;justify-content:space-between"><span>Servicio</span><strong>${money(o.service)}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:20px"><strong>Total</strong><strong>${money(o.total)}</strong></div>
+          <div style="margin-top:10px"><strong>Pago:</strong> ${escapeHtml(o.paymentMethod)}</div>
+          <div style="margin-top:16px;text-align:center">Gracias por su compra</div>
+        </div>
+      `;
+      document.body.appendChild(area);
+      window.print();
+      area.remove();
+    }
+
+    function syncNotice(){
+      toast("Funciona con guardado local. Para varios teléfonos en tiempo real necesitas conectar este HTML a una base de datos y servidor.");
+    }
+
+    function resetSystem(){
+      if(!confirm("¿Seguro que deseas reiniciar el sistema de demostración?")) return;
+      state = clone(defaultState);
+      saveData(true);
+      renderShell();
+      renderAll();
+      toast("Sistema reiniciado");
+    }
+
+    function toast(msg){
+      const wrap = document.getElementById("toastWrap");
+      const t = document.createElement("div");
+      t.className = "toast";
+      t.textContent = msg;
+      wrap.appendChild(t);
+      setTimeout(()=>t.remove(), 2800);
+    }
+
+    function escapeHtml(s){
+      return String(s ?? "")
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;");
+    }
+    function escapeAttr(s){ return escapeHtml(s); }
+
+    window.addEventListener("load", ()=>{
+      document.getElementById("loginUser").value = "admin";
+      document.getElementById("loginPass").value = "1234";
+      renderHeader();
+    });
+  </script>
+</body>
+</html>
